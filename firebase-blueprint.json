@@ -1,0 +1,584 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized POPKOTA tournament administrator account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Public profile record for a signed-in user without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "schoolAffiliation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "schoolAffiliation", "createdAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record for a user (email).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Sport": {
+      "title": "Sport",
+      "description": "Sports branch (Cabang Olahraga) in POPKOTA.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Individu", "Beregu", "Beladiri", "Akuatik"]
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "higherIsBetter": {
+          "type": "boolean"
+        },
+        "totalEvents": {
+          "type": "integer"
+        },
+        "completedEvents": {
+          "type": "integer"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "venue",
+        "unit",
+        "higherIsBetter",
+        "totalEvents",
+        "completedEvents",
+        "visibility",
+        "updatedAt"
+      ]
+    },
+    "Contingent": {
+      "title": "Contingent",
+      "description": "Participating school contingent and medal tally.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "level": {
+          "type": "string",
+          "enum": ["SD", "SMP", "SMA/SMK"]
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "gold": {
+          "type": "integer"
+        },
+        "silver": {
+          "type": "integer"
+        },
+        "bronze": {
+          "type": "integer"
+        },
+        "totalPoints": {
+          "type": "integer"
+        },
+        "athletesCount": {
+          "type": "integer"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "level",
+        "district",
+        "gold",
+        "silver",
+        "bronze",
+        "totalPoints",
+        "athletesCount",
+        "visibility",
+        "updatedAt"
+      ]
+    },
+    "Athlete": {
+      "title": "Athlete",
+      "description": "Student athlete profile, medal counts, and performance metrics.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "contingentId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contingentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "schoolLevel": {
+          "type": "string",
+          "enum": ["SD", "SMP", "SMA/SMK"]
+        },
+        "sportId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sportName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "eventNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "matchesPlayed": {
+          "type": "integer"
+        },
+        "wins": {
+          "type": "integer"
+        },
+        "losses": {
+          "type": "integer"
+        },
+        "bestScore": {
+          "type": "number"
+        },
+        "latestScore": {
+          "type": "number"
+        },
+        "scoreUnit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "goldMedals": {
+          "type": "integer"
+        },
+        "silverMedals": {
+          "type": "integer"
+        },
+        "bronzeMedals": {
+          "type": "integer"
+        },
+        "performanceLabels": {
+          "type": "array"
+        },
+        "performanceScores": {
+          "type": "array"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contingentId",
+        "contingentName",
+        "schoolLevel",
+        "sportId",
+        "sportName",
+        "eventNumber",
+        "matchesPlayed",
+        "wins",
+        "losses",
+        "bestScore",
+        "latestScore",
+        "scoreUnit",
+        "goldMedals",
+        "silverMedals",
+        "bronzeMedals",
+        "performanceLabels",
+        "performanceScores",
+        "visibility",
+        "updatedAt"
+      ]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Real-time or completed match result in POPKOTA.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sportId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sportName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "eventNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["Penyisihan", "Perempat Final", "Semifinal", "Final"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "live", "finished"]
+        },
+        "participantAId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantAName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "contingentAId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contingentAName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "scoreA": {
+          "type": "number"
+        },
+        "participantBId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantBName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "contingentBId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contingentBName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "scoreB": {
+          "type": "number"
+        },
+        "winnerSide": {
+          "type": "string",
+          "enum": ["A", "B", "draw", "none"]
+        },
+        "winnerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "winnerContingentId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "winnerContingentName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "medalAwarded": {
+          "type": "string",
+          "enum": ["gold", "silver", "bronze", "none"]
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "scheduledTime": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sportId",
+        "sportName",
+        "eventNumber",
+        "stage",
+        "status",
+        "participantAId",
+        "participantAName",
+        "contingentAId",
+        "contingentAName",
+        "scoreA",
+        "participantBId",
+        "participantBName",
+        "contingentBId",
+        "contingentBName",
+        "scoreB",
+        "winnerSide",
+        "winnerName",
+        "winnerContingentId",
+        "winnerContingentName",
+        "medalAwarded",
+        "venue",
+        "scheduledTime",
+        "visibility",
+        "updatedAt"
+      ]
+    },
+    "WinnerNotification": {
+      "title": "WinnerNotification",
+      "description": "Automatic winner notification generated when a match concludes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matchId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sportId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sportName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "eventNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["Penyisihan", "Perempat Final", "Semifinal", "Final"]
+        },
+        "winnerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "winnerContingentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "runnerUpName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "scoreSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "medalType": {
+          "type": "string",
+          "enum": ["gold", "silver", "bronze", "match_win"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 280
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "matchId",
+        "sportId",
+        "sportName",
+        "eventNumber",
+        "stage",
+        "winnerName",
+        "winnerContingentName",
+        "runnerUpName",
+        "scoreSummary",
+        "medalType",
+        "message",
+        "visibility",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authorized POPKOTA administrators."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Non-PII user profiles."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII records for signed-in users."
+    },
+    "/sports/{sportId}": {
+      "schema": { "$ref": "#/entities/Sport" },
+      "description": "Sports branches (Cabang Olahraga)."
+    },
+    "/contingents/{contingentId}": {
+      "schema": { "$ref": "#/entities/Contingent" },
+      "description": "School contingents and medal standings."
+    },
+    "/athletes/{athleteId}": {
+      "schema": { "$ref": "#/entities/Athlete" },
+      "description": "Student athletes and performance metrics."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "Live, scheduled, and completed matches."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/WinnerNotification" },
+      "description": "Automatic winner notifications triggered by completed matches."
+    }
+  }
+}

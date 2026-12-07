@@ -1,0 +1,416 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUid(uid) {
+      return uid is string && uid.size() >= 1 && uid.size() <= 128 && uid.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'mochamad821@guru.smp.belajar.id' ||
+        request.auth.token.email == 'mochrafi76@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNonNegInt(val, maxVal) {
+      return val is int && val >= 0 && val <= maxVal;
+    }
+
+    function isValidNumberRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidAdmin(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        isValidUid(data.uid) &&
+        data.uid == adminId &&
+        isValidString(data.email, 3, 200) &&
+        isValidString(data.displayName, 1, 120) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'schoolAffiliation', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'schoolAffiliation', 'createdAt']) &&
+        isValidUid(data.uid) &&
+        data.uid == userId &&
+        isValidString(data.displayName, 1, 120) &&
+        isValidString(data.schoolAffiliation, 0, 120) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'updatedAt']) &&
+        isValidUid(data.uid) &&
+        data.uid == userId &&
+        isValidString(data.email, 3, 200) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSport(data, sportId) {
+      return data.keys().hasAll([
+        'id', 'name', 'category', 'venue', 'unit', 'higherIsBetter',
+        'totalEvents', 'completedEvents', 'visibility', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'category', 'venue', 'unit', 'higherIsBetter',
+        'totalEvents', 'completedEvents', 'visibility', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.id == sportId &&
+      isValidString(data.name, 2, 80) &&
+      data.category in ['Individu', 'Beregu', 'Beladiri', 'Akuatik'] &&
+      isValidString(data.venue, 2, 120) &&
+      isValidString(data.unit, 1, 24) &&
+      data.higherIsBetter is bool &&
+      isValidNonNegInt(data.totalEvents, 200) &&
+      isValidNonNegInt(data.completedEvents, 200) &&
+      data.completedEvents <= data.totalEvents &&
+      data.visibility == 'public' &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidContingent(data, contingentId) {
+      return data.keys().hasAll([
+        'id', 'name', 'level', 'district', 'gold', 'silver', 'bronze',
+        'totalPoints', 'athletesCount', 'visibility', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'level', 'district', 'gold', 'silver', 'bronze',
+        'totalPoints', 'athletesCount', 'visibility', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.id == contingentId &&
+      isValidString(data.name, 2, 100) &&
+      data.level in ['SD', 'SMP', 'SMA/SMK'] &&
+      isValidString(data.district, 2, 80) &&
+      isValidNonNegInt(data.gold, 1000) &&
+      isValidNonNegInt(data.silver, 1000) &&
+      isValidNonNegInt(data.bronze, 1000) &&
+      isValidNonNegInt(data.totalPoints, 100000) &&
+      isValidNonNegInt(data.athletesCount, 2000) &&
+      data.visibility == 'public' &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAthlete(data, athleteId) {
+      return data.keys().hasAll([
+        'id', 'name', 'contingentId', 'contingentName', 'schoolLevel',
+        'sportId', 'sportName', 'eventNumber', 'matchesPlayed', 'wins',
+        'losses', 'bestScore', 'latestScore', 'scoreUnit', 'goldMedals',
+        'silverMedals', 'bronzeMedals', 'performanceLabels',
+        'performanceScores', 'visibility', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'contingentId', 'contingentName', 'schoolLevel',
+        'sportId', 'sportName', 'eventNumber', 'matchesPlayed', 'wins',
+        'losses', 'bestScore', 'latestScore', 'scoreUnit', 'goldMedals',
+        'silverMedals', 'bronzeMedals', 'performanceLabels',
+        'performanceScores', 'visibility', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.id == athleteId &&
+      isValidString(data.name, 2, 100) &&
+      isValidId(data.contingentId) &&
+      isValidString(data.contingentName, 2, 100) &&
+      data.schoolLevel in ['SD', 'SMP', 'SMA/SMK'] &&
+      isValidId(data.sportId) &&
+      isValidString(data.sportName, 2, 80) &&
+      isValidString(data.eventNumber, 2, 100) &&
+      isValidNonNegInt(data.matchesPlayed, 500) &&
+      isValidNonNegInt(data.wins, 500) &&
+      isValidNonNegInt(data.losses, 500) &&
+      isValidNumberRange(data.bestScore, 0, 100000) &&
+      isValidNumberRange(data.latestScore, 0, 100000) &&
+      isValidString(data.scoreUnit, 1, 24) &&
+      isValidNonNegInt(data.goldMedals, 50) &&
+      isValidNonNegInt(data.silverMedals, 50) &&
+      isValidNonNegInt(data.bronzeMedals, 50) &&
+      data.performanceLabels is list &&
+      data.performanceLabels.size() >= 1 &&
+      data.performanceLabels.size() <= 12 &&
+      data.performanceLabels[0] is string &&
+      data.performanceLabels[0].size() <= 40 &&
+      data.performanceScores is list &&
+      data.performanceScores.size() >= 1 &&
+      data.performanceScores.size() <= 12 &&
+      (data.performanceScores[0] is int || data.performanceScores[0] is float) &&
+      data.performanceLabels.size() == data.performanceScores.size() &&
+      data.visibility == 'public' &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMatch(data, matchId) {
+      return data.keys().hasAll([
+        'id', 'sportId', 'sportName', 'eventNumber', 'stage', 'status',
+        'participantAId', 'participantAName', 'contingentAId', 'contingentAName', 'scoreA',
+        'participantBId', 'participantBName', 'contingentBId', 'contingentBName', 'scoreB',
+        'winnerSide', 'winnerName', 'winnerContingentId', 'winnerContingentName',
+        'medalAwarded', 'venue', 'scheduledTime', 'visibility', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'sportId', 'sportName', 'eventNumber', 'stage', 'status',
+        'participantAId', 'participantAName', 'contingentAId', 'contingentAName', 'scoreA',
+        'participantBId', 'participantBName', 'contingentBId', 'contingentBName', 'scoreB',
+        'winnerSide', 'winnerName', 'winnerContingentId', 'winnerContingentName',
+        'medalAwarded', 'venue', 'scheduledTime', 'visibility', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.id == matchId &&
+      isValidId(data.sportId) &&
+      isValidString(data.sportName, 2, 80) &&
+      isValidString(data.eventNumber, 2, 100) &&
+      data.stage in ['Penyisihan', 'Perempat Final', 'Semifinal', 'Final'] &&
+      data.status in ['scheduled', 'live', 'finished'] &&
+      isValidId(data.participantAId) &&
+      isValidString(data.participantAName, 2, 100) &&
+      isValidId(data.contingentAId) &&
+      isValidString(data.contingentAName, 2, 100) &&
+      isValidNumberRange(data.scoreA, 0, 100000) &&
+      isValidId(data.participantBId) &&
+      isValidString(data.participantBName, 2, 100) &&
+      isValidId(data.contingentBId) &&
+      isValidString(data.contingentBName, 2, 100) &&
+      isValidNumberRange(data.scoreB, 0, 100000) &&
+      data.winnerSide in ['A', 'B', 'draw', 'none'] &&
+      isValidString(data.winnerName, 0, 100) &&
+      isValidString(data.winnerContingentId, 0, 64) &&
+      isValidString(data.winnerContingentName, 0, 100) &&
+      data.medalAwarded in ['gold', 'silver', 'bronze', 'none'] &&
+      isValidString(data.venue, 2, 120) &&
+      isValidString(data.scheduledTime, 2, 40) &&
+      data.visibility == 'public' &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data, notificationId) {
+      return data.keys().hasAll([
+        'id', 'matchId', 'sportId', 'sportName', 'eventNumber', 'stage',
+        'winnerName', 'winnerContingentName', 'runnerUpName',
+        'scoreSummary', 'medalType', 'message', 'visibility', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'matchId', 'sportId', 'sportName', 'eventNumber', 'stage',
+        'winnerName', 'winnerContingentName', 'runnerUpName',
+        'scoreSummary', 'medalType', 'message', 'visibility', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.id == notificationId &&
+      isValidId(data.matchId) &&
+      isValidId(data.sportId) &&
+      isValidString(data.sportName, 2, 80) &&
+      isValidString(data.eventNumber, 2, 100) &&
+      data.stage in ['Penyisihan', 'Perempat Final', 'Semifinal', 'Final'] &&
+      isValidString(data.winnerName, 2, 100) &&
+      isValidString(data.winnerContingentName, 2, 100) &&
+      isValidString(data.runnerUpName, 1, 100) &&
+      isValidString(data.scoreSummary, 1, 60) &&
+      data.medalType in ['gold', 'silver', 'bronze', 'match_win'] &&
+      isValidString(data.message, 5, 280) &&
+      data.visibility == 'public' &&
+      data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{adminId} {
+      allow get: if isValidUid(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidUid(adminId) &&
+        isAdmin() &&
+        isValidAdmin(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidUid(adminId) &&
+        isAdmin() &&
+        isValidAdmin(incoming(), adminId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email']);
+      allow delete: if isValidUid(adminId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidUid(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidUid(userId) &&
+        isOwner(userId) &&
+        isValidUser(incoming(), userId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidUid(userId) &&
+        (isOwner(userId) || isAdmin()) &&
+        isValidUser(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'schoolAffiliation']);
+      allow delete: if isValidUid(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidUid(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUid(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidUid(userId) &&
+          isValidId(docId) &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidUserPrivate(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidUid(userId) &&
+          isValidId(docId) &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidUserPrivate(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isValidUid(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /sports/{sportId} {
+      allow get: if isValidId(sportId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(sportId) &&
+        isAdmin() &&
+        isValidSport(incoming(), sportId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(sportId) &&
+        isAdmin() &&
+        isValidSport(incoming(), sportId) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'venue', 'unit', 'higherIsBetter',
+          'totalEvents', 'completedEvents', 'updatedAt'
+        ]);
+      allow delete: if isValidId(sportId) && isAdmin();
+    }
+
+    match /contingents/{contingentId} {
+      allow get: if isValidId(contingentId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(contingentId) &&
+        isAdmin() &&
+        isValidContingent(incoming(), contingentId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(contingentId) &&
+        isAdmin() &&
+        isValidContingent(incoming(), contingentId) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['gold', 'silver', 'bronze', 'totalPoints', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'level', 'district', 'athletesCount', 'updatedAt'])
+        );
+      allow delete: if isValidId(contingentId) && isAdmin();
+    }
+
+    match /athletes/{athleteId} {
+      allow get: if isValidId(athleteId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(athleteId) &&
+        isAdmin() &&
+        isValidAthlete(incoming(), athleteId) &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/contingents/$(incoming().contingentId)) &&
+        existsAfter(/databases/$(database)/documents/sports/$(incoming().sportId));
+      allow update: if isValidId(athleteId) &&
+        isAdmin() &&
+        isValidAthlete(incoming(), athleteId) &&
+        incoming().id == existing().id &&
+        incoming().contingentId == existing().contingentId &&
+        incoming().sportId == existing().sportId &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'matchesPlayed', 'wins', 'losses', 'bestScore', 'latestScore',
+            'goldMedals', 'silverMedals', 'bronzeMedals',
+            'performanceLabels', 'performanceScores', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'eventNumber', 'schoolLevel', 'updatedAt'])
+        );
+      allow delete: if isValidId(athleteId) && isAdmin();
+    }
+
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(matchId) &&
+        isAdmin() &&
+        isValidMatch(incoming(), matchId) &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/sports/$(incoming().sportId));
+      allow update: if isValidId(matchId) &&
+        isAdmin() &&
+        (existing().status != 'finished' || isAdmin()) &&
+        isValidMatch(incoming(), matchId) &&
+        incoming().id == existing().id &&
+        incoming().sportId == existing().sportId &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Live score / status update
+          incoming().diff(existing()).affectedKeys().hasOnly(['scoreA', 'scoreB', 'status', 'updatedAt']) ||
+          // Action 2: Finalize match and declare winner
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'scoreA', 'scoreB', 'status', 'winnerSide', 'winnerName',
+            'winnerContingentId', 'winnerContingentName', 'medalAwarded', 'updatedAt'
+          ]) ||
+          // Action 3: Schedule / venue update
+          incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'venue', 'scheduledTime', 'updatedAt'])
+        );
+      allow delete: if isValidId(matchId) && isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(notificationId) &&
+        isAdmin() &&
+        isValidNotification(incoming(), notificationId) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/matches/$(incoming().matchId));
+      allow update: if false;
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+    }
+  }
+}

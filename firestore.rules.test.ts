@@ -1,0 +1,112 @@
+/**
+ * Phase 0: Security Rules Verification Suite (Dirty Dozen Attack Payloads)
+ * Maps each attack scenario from security_spec.md to expected PERMISSION_DENIED outcomes.
+ */
+
+export const DIRTY_DOZEN_PAYLOADS = [
+  {
+    id: 1,
+    name: 'Unauthenticated Match Creation',
+    collection: 'matches/m_attack_1',
+    auth: null,
+    payload: { id: 'm_attack_1', sportId: 'atletik', status: 'live' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 2,
+    name: 'Non-Admin Score Tampering',
+    collection: 'matches/m1',
+    auth: { uid: 'student_1', email: 'student@school.id', email_verified: true },
+    payload: { scoreA: 999 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 3,
+    name: 'Shadow Field Injection',
+    collection: 'users/student_1',
+    auth: { uid: 'student_1', email: 'student@school.id', email_verified: true },
+    payload: {
+      uid: 'student_1',
+      displayName: 'Budi',
+      schoolAffiliation: 'SMAN 1',
+      isVerified: true,
+      ghostField: 'exploit',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 4,
+    name: 'Email Spoofing (Unverified Admin Email)',
+    collection: 'sports/atletik',
+    auth: { uid: 'spoof_uid', email: 'mochamad821@guru.smp.belajar.id', email_verified: false },
+    payload: { id: 'atletik', name: 'Atletik' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 5,
+    name: 'Self-Assigned Admin Escalation',
+    collection: 'admins/student_1',
+    auth: { uid: 'student_1', email: 'student@school.id', email_verified: true },
+    payload: { uid: 'student_1', email: 'student@school.id', displayName: 'Fake Admin', role: 'admin' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 6,
+    name: 'PII Cross-User Read',
+    collection: 'users/other_uid/private/info',
+    auth: { uid: 'student_1', email: 'student@school.id', email_verified: true },
+    operation: 'get',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 7,
+    name: 'ID Poisoning (500-char / illegal chars)',
+    collection: 'sports/bad$id_poison',
+    auth: { uid: 'admin_uid', email: 'mochamad821@guru.smp.belajar.id', email_verified: true },
+    payload: { id: 'bad$id_poison', name: 'Poison' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 8,
+    name: 'Value Poisoning on Winner Field',
+    collection: 'matches/m1',
+    auth: { uid: 'admin_uid', email: 'mochamad821@guru.smp.belajar.id', email_verified: true },
+    payload: { winnerSide: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 9,
+    name: 'Client-Spoofed Timestamp on Notification',
+    collection: 'notifications/n_spoof',
+    auth: { uid: 'admin_uid', email: 'mochamad821@guru.smp.belajar.id', email_verified: true },
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 10,
+    name: 'Orphaned Notification Without Match',
+    collection: 'notifications/n_orphan',
+    auth: { uid: 'admin_uid', email: 'mochamad821@guru.smp.belajar.id', email_verified: true },
+    payload: { id: 'n_orphan', matchId: 'missing_match_id' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 11,
+    name: 'Unbounded Array Exhaustion',
+    collection: 'athletes/a_overflow',
+    auth: { uid: 'admin_uid', email: 'mochamad821@guru.smp.belajar.id', email_verified: true },
+    payload: {
+      id: 'a_overflow',
+      performanceScores: Array.from({ length: 50 }, (_, i) => i),
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 12,
+    name: 'Blanket User List Scraping',
+    collection: 'users',
+    auth: { uid: 'student_1', email: 'student@school.id', email_verified: true },
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+  },
+];

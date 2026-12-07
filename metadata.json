@@ -1,0 +1,6 @@
+{
+  "name": "POPKOTA Live — Klasemen & Statistik Atlet",
+  "description": "Aplikasi klasemen Pekan Olahraga Pelajar Kota (POPKOTA) real-time dengan statistik atlet, grafik performa per cabang olahraga, dan notifikasi pemenang otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
